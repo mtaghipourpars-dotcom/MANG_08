@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PVPT — بازآفرینی رابط کاربری (نسخه ۱۴)</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* ================= 1. DESIGN TOKENS ================= */
+  :root {
+    --font-sans: 'Vazirmatn', system-ui, -apple-system, Tahoma, sans-serif;
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-6: 24px; --sp-8: 32px;
+    --r-sm: 6px; --r-md: 10px; --r-lg: 14px;
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* Theme 1: Deep Dark (Default) */
+  [data-theme="dark"] {
+    --bg-canvas: #070B14;
+    --bg-surface: #0D1424;
+    --bg-elevated: #131D33;
+    --border-subtle: #1E2B45;
+    --border-strong: #2E4166;
+    --text-primary: #F1F5F9;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
+    --accent: #38BDF8;
+    --accent-ink: #04131E;
+    --accent-soft: rgba(56, 189, 248, 0.12);
+    --danger: #F43F5E;
+    --danger-soft: rgba(244, 63, 94, 0.14);
+    --success: #10B981;
+    --success-soft: rgba(16, 185, 129, 0.14);
+    --warning: #F59E0B;
+    --warning-soft: rgba(245, 158, 11, 0.14);
+  }
+
+  /* Theme 2: Architectural Light */
+  [data-theme="light"] {
+    --bg-canvas: #F8FAFC;
+    --bg-surface: #FFFFFF;
+    --bg-elevated: #F1F5F9;
+    --border-subtle: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #64748B;
+    --accent: #0284C7;
+    --accent-ink: #FFFFFF;
+    --accent-soft: rgba(2, 132, 199, 0.10);
+    --danger: #E11D48;
+    --danger-soft: rgba(225, 29, 72, 0.10);
+    --success: #059669;
+    --success-soft: rgba(5, 150, 105, 0.10);
+    --warning: #D97706;
+    --warning-soft: rgba(217, 119, 6, 0.10);
+  }
+
+  /* Theme 3: High-Contrast Accent */
+  [data-theme="high-contrast"] {
+    --bg-canvas: #000000;
+    --bg-surface: #0A0A0A;
+    --bg-elevated: #171717;
+    --border-subtle: #525252;
+    --border-strong: #FBBF24;
+    --text-primary: #FFFFFF;
+    --text-secondary: #E5E5E5;
+    --text-muted: #A3A3A3;
+    --accent: #FBBF24;
+    --accent-ink: #000000;
+    --accent-soft: rgba(251, 191, 36, 0.18);
+    --danger: #FF4D6D;
+    --danger-soft: rgba(255, 77, 109, 0.22);
+    --success: #34D399;
+    --success-soft: rgba(52, 211, 153, 0.20);
+    --warning: #FDE047;
+    --warning-soft: rgba(253, 224, 71, 0.20);
+  }
+
+  /* ================= 2. BASE & RESET ================= */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.65;
+    font-variant-numeric: tabular-nums;
+    transition: background .2s var(--ease), color .2s var(--ease);
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ================= 3. APP SHELL ================= */
+  .app-shell {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+  .sidebar {
+    background: var(--bg-surface);
+    border-left: 1px solid var(--border-subtle);
+    padding: var(--sp-6) var(--sp-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-6);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: 0 var(--sp-2);
+  }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: var(--r-sm);
+    background: var(--accent); color: var(--accent-ink);
+    display: grid; place-items: center; font-weight: 900; font-size: 15px;
+  }
+  .brand-name { font-weight: 900; font-size: 15px; letter-spacing: .3px; }
+  .brand-sub { display: block; font-size: 10px; color: var(--text-muted); font-weight: 600; }
+
+  .nav-group { display: flex; flex-direction: column; gap: 4px; }
+  .nav-label { font-size: 10px; font-weight: 700; color: var(--text-muted); padding: 0 var(--sp-3) var(--sp-1); }
+  .nav-btn {
+    display: flex; align-items: center; gap: var(--sp-3);
+    width: 100%; min-height: 40px; padding: 0 var(--sp-3);
+    border: 1px solid transparent; border-radius: var(--r-md);
+    background: transparent; color: var(--text-secondary);
+    cursor: pointer; text-align: right; font-weight: 600;
+    transition: background .15s var(--ease), color .15s var(--ease);
+  }
+  .nav-btn:hover { background: var(--bg-elevated); color: var(--text-primary); }
+  .nav-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .nav-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+  .sidebar-foot {
+    margin-top: auto;
+    padding: var(--sp-3);
+    border-top: 1px solid var(--border-subtle);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .main-area { display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    height: 60px; padding: 0 var(--sp-6);
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+  .breadcrumb button {
+    border: 0; background: transparent; color: var(--text-secondary);
+    cursor: pointer; padding: 4px 6px; border-radius: var(--r-sm);
+  }
+  .breadcrumb button:hover { background: var(--bg-elevated); color: var(--text-primary); }
+  .breadcrumb strong { color: var(--text-primary); font-weight: 800; }
+
+  .topbar-actions { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+  .theme-switcher {
+    display: inline-flex; padding: 3px; border-radius: var(--r-md);
+    background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+  }
+  .theme-btn {
+    border: 0; background: transparent; color: var(--text-secondary);
+    padding: 5px 10px; border-radius: 7px; font-size: 11px; font-weight: 700;
+    cursor: pointer; transition: .15s var(--ease); min-height: 30px;
+  }
+  .theme-btn.active { background: var(--accent); color: var(--accent-ink); }
+
+  .workspace { padding: var(--sp-6); max-width: 1360px; width: 100%; margin: 0 auto; }
+
+  /* ================= 4. SHARED COMPONENTS ================= */
+  .page-head {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: var(--sp-4); margin-bottom: var(--sp-6); flex-wrap: wrap;
+  }
+  .page-head h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.2px; }
+  .page-head p { margin: 4px 0 0; color: var(--text-secondary); font-size: 12.5px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 40px; padding: 0 var(--sp-4); border-radius: var(--r-md);
+    font-size: 12.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--border-subtle); background: var(--bg-elevated);
+    transition: transform .12s var(--ease), border-color .15s var(--ease);
+  }
+  .btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn-sm { min-height: 32px; padding: 0 10px; font-size: 11.5px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge-danger { background: var(--danger-soft); color: var(--danger); }
+  .badge-success { background: var(--success-soft); color: var(--success); }
+  .badge-warning { background: var(--warning-soft); color: var(--warning); }
+  .badge-neutral { background: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border-subtle); }
+
+  /* ================= 5. LEVEL 1 — PRIMARY (EXECUTIVE) ================= */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-4); margin-bottom: var(--sp-6);
+  }
+  .kpi-card {
+    background: var(--bg-surface); border: 1px solid var(--border-subtle);
+    border-radius: var(--r-lg); padding: var(--sp-4) var(--sp-6);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .kpi-card.critical { border-color: var(--danger); }
+  .kpi-label { font-size: 11.5px; color: var(--text-secondary); font-weight: 600; }
+  .kpi-value { font-size: 28px; font-weight: 900; line-height: 1.2; }
+  .kpi-meta { font-size: 11px; color: var(--text-muted); }
+
+  .triple-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-4); margin-bottom: var(--sp-6);
+  }
+  .panel {
+    background: var(--bg-surface); border: 1px solid var(--border-subtle);
+    border-radius: var(--r-lg); padding: var(--sp-6);
+  }
+  .panel-title {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 0 0 var(--sp-4); font-size: 14px; font-weight: 800; gap: 8px;
+  }
+  .bar-track { height: 7px; border-radius: 999px; background: var(--bg-elevated); overflow: hidden; margin: 8px 0 12px; }
+  .bar-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width .3s var(--ease); }
+  .bar-fill.success { background: var(--success); }
+  .bar-fill.warning { background: var(--warning); }
+
+  .decision-row {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4);
+    padding: var(--sp-4) 0; border-top: 1px solid var(--border-subtle); flex-wrap: wrap;
+  }
+  .decision-row:first-of-type { border-top: 0; padding-top: 0; }
+
+  /* ================= 6. LEVEL 2 — SECONDARY (LIST & FILTER) ================= */
+  .filter-bar {
+    display: flex; gap: var(--sp-3); flex-wrap: wrap; margin-bottom: var(--sp-4);
+  }
+  .input-ctrl {
+    min-height: 40px; padding: 0 var(--sp-3); border-radius: var(--r-md);
+    border: 1px solid var(--border-subtle); background: var(--bg-surface);
+    min-width: 190px;
+  }
+  .table-wrap {
+    background: var(--bg-surface); border: 1px solid var(--border-subtle);
+    border-radius: var(--r-lg); overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 13px 14px; text-align: right; border-bottom: 1px solid var(--border-subtle); }
+  th { font-size: 11px; font-weight: 700; color: var(--text-muted); background: var(--bg-elevated); white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--bg-elevated); }
+
+  /* ================= 7. LEVEL 3 — TERTIARY (DEEP DETAIL & FORMS) ================= */
+  .tertiary-wrap { max-width: 820px; display: flex; flex-direction: column; gap: var(--sp-6); }
+  .detail-dl {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4);
+    margin: 0;
+  }
+  .detail-dl dt { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+  .detail-dl dd { margin: 4px 0 0; font-size: 14px; font-weight: 700; }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 20px; z-index: 50;
+    background: var(--bg-elevated); color: var(--text-primary);
+    border: 1px solid var(--accent); border-radius: var(--r-md);
+    padding: 10px 16px; font-size: 12px; font-weight: 700;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  .hidden { display: none !important; }
+
+  @media (max-width: 1024px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .triple-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 768px) {
+    .app-shell { grid-template-columns: 1fr; }
+    .sidebar {
+      flex-direction: row; align-items: center; overflow-x: auto;
+      padding: var(--sp-3); border-left: 0; border-bottom: 1px solid var(--border-subtle);
+    }
+    .brand-sub, .nav-label, .sidebar-foot { display: none; }
+    .nav-group { flex-direction: row; }
+    .nav-btn { width: auto; white-space: nowrap; min-height: 44px; }
+    .workspace { padding: var(--sp-4); }
+    .detail-dl { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" aria-label="ناوبری اصلی">
+    <div class="brand">
+      <div class="brand-mark">P</div>
+      <div>
+        <span class="brand-name">PVPT</span>
+        <span class="brand-sub">حفاظت از ارزش پارس</span>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <span class="nav-label">سطح ۱ · اصلی</span>
+      <button class="nav-btn active" data-level="1" onclick="goLevel(1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        داشبورد اجرایی
+      </button>
+    </div>
+
+    <div class="nav-group">
+      <span class="nav-label">سطح ۲ · عملیاتی</span>
+      <button class="nav-btn" data-level="2" onclick="goLevel(2)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        پروژه‌ها و ۱۶ کامپوننت WBS
+      </button>
+    </div>
+
+    <div class="nav-group">
+      <span class="nav-label">سطح ۳ · عمیق</span>
+      <button class="nav-btn" data-level="3" onclick="goLevel(3, selectedOrderId)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        جزئیات سفارش و تنظیمات
+      </button>
+    </div>
+
+    <div class="sidebar-foot">
+      نسخه بازآفرینی UI · v14<br>
+      داده‌های عملیاتی: DEMO_SYNTHETIC
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <nav class="breadcrumb" id="breadcrumb" aria-label="مسیر صفحه">
+        <strong>داشبورد اجرایی</strong>
+      </nav>
+      <div class="topbar-actions">
+        <span class="badge badge-warning">DEMO_SYNTHETIC</span>
+        <div class="theme-switcher" role="group" aria-label="انتخاب تم">
+          <button class="theme-btn active" data-set-theme="dark" onclick="setTheme('dark')">تاریک</button>
+          <button class="theme-btn" data-set-theme="light" onclick="setTheme('light')">روشن</button>
+          <button class="theme-btn" data-set-theme="high-contrast" onclick="setTheme('high-contrast')">کنتراست بالا</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- ================= LEVEL 1: PRIMARY ================= -->
+      <section id="view-level-1">
+        <div class="page-head">
+          <div>
+            <h1>نمای کلان حفاظت از ارزش</h1>
+            <p>مهم‌ترین ریسک‌ها، پنجره‌های مداخله و وضعیت سه‌گانه پروژه‌ها در یک نگاه</p>
+          </div>
+          <button class="btn btn-primary" onclick="goLevel(2)">مشاهده ۱۶ کامپوننت WBS ←</button>
+        </div>
+
+        <div class="kpi-grid">
+          <article class="kpi-card critical">
+            <span class="kpi-label">ارزش در معرض خطر (VaR)</span>
+            <span class="kpi-value" style="color:var(--danger)">۳,۲۵۰ م.ت</span>
+            <span class="kpi-meta">۴ پروژه در ناحیه ریسک فعال</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">نزدیک‌ترین پنجره مداخله (PNR)</span>
+            <span class="kpi-value" style="color:var(--warning)">۵ روز</span>
+            <span class="kpi-meta">پروژه P-1405 · قطعه C-117</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">خالص تولید اقتصادی</span>
+            <span class="kpi-value" style="color:var(--success)" id="kpiNetEcon">—</span>
+            <span class="kpi-meta">پس از کسر هزینه و خواب سرمایه ۳۶٪</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">سفارش‌های نهایی (TECO+شاهد)</span>
+            <span class="kpi-value" id="kpiTecoCount">—</span>
+            <span class="kpi-meta">از مجموع ۱۶ کامپوننت WBS</span>
+          </article>
+        </div>
+
+        <div class="triple-grid">
+          <div class="panel">
+            <h2 class="panel-title">۱. پیشرفت فیزیکی (TECO + شاهد) <span class="badge badge-success" id="badgeSpi">—</span></h2>
+            <div style="display:flex;justify-content:space-between;font-size:12px"><span id="txtPhysPlan">برنامه: —</span><strong id="txtPhysAct">واقعی معتبر: —</strong></div>
+            <div class="bar-track"><div class="bar-fill success" id="barPhys" style="width:0%"></div></div>
+            <span class="kpi-meta" id="txtPhysNote">—</span>
+          </div>
+          <div class="panel">
+            <h2 class="panel-title">۲. پیشرفت هزینه‌ای (BOM + Routing) <span class="badge badge-neutral" id="badgeCpi">—</span></h2>
+            <div style="display:flex;justify-content:space-between;font-size:12px"><span id="txtCostPlan">بودجه: —</span><strong id="txtCostAct">واقعی: —</strong></div>
+            <div class="bar-track"><div class="bar-fill warning" id="barCost" style="width:0%"></div></div>
+            <span class="kpi-meta" id="txtCostNote">—</span>
+          </div>
+          <div class="panel">
+            <h2 class="panel-title">۳. تولید اقتصادی پروژه <span class="badge badge-success">زنده</span></h2>
+            <div style="display:flex;justify-content:space-between;font-size:12px"><span id="txtEconReal">محقق‌شده: —</span><strong id="txtEconCarry">خواب سرمایه: —</strong></div>
+            <div class="bar-track"><div class="bar-fill" id="barEcon" style="width:0%"></div></div>
+            <span class="kpi-meta">بازمحاسبه خودکار با تغییر وضعیت هر سفارش</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">اقدامات فوری مدیریت <span class="badge badge-danger">۲ مورد بحرانی</span></h2>
+          <div class="decision-row">
+            <div>
+              <strong>P-1405 · تأخیر تأمین قطعه بحرانی C-117 و روتور</strong>
+              <div class="kpi-meta">ارزش در معرض خطر: ۱,۲۰۰ میلیارد تومان · مهلت مداخله: ۵ روز</div>
+            </div>
+            <button class="btn btn-primary" onclick="goLevel(3, 'PO-P1405-03')">بررسی و اقدام ←</button>
+          </div>
+          <div class="decision-row">
+            <div>
+              <strong>P-1398 · تعارض ظرفیت ایستگاه آزمون مشترک (FAT)</strong>
+              <div class="kpi-meta">کسری ۶ ساعت در پنجره مشترک · مهلت مداخله: ۱۲ روز</div>
+            </div>
+            <button class="btn" onclick="goLevel(3, 'PO-P1398-03')">بررسی و اقدام ←</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= LEVEL 2: SECONDARY ================= -->
+      <section id="view-level-2" class="hidden">
+        <div class="page-head">
+          <div>
+            <h1>پروژه‌ها، WBS و ۱۶ سفارش تولید</h1>
+            <p>فیلتر، مقایسه و ردیابی وضعیت سفارش‌ها (REL → PCNF → CNF → TECO)</p>
+          </div>
+          <button class="btn" onclick="goLevel(1)">← بازگشت به داشبورد</button>
+        </div>
+
+        <div class="filter-bar">
+          <select class="input-ctrl" id="filterStatus" onchange="renderTable()">
+            <option value="">همه وضعیت‌های سفارش</option>
+            <option value="TECO">TECO (نهایی)</option>
+            <option value="CNF">CNF (تأیید کامل)</option>
+            <option value="PCNF">PCNF (تأیید جزئی)</option>
+            <option value="REL">REL (آزادشده)</option>
+          </select>
+          <select class="input-ctrl" id="filterProject" onchange="renderTable()">
+            <option value="">همه ۷ پروژه</option>
+          </select>
+          <input class="input-ctrl" id="filterQuery" type="search" placeholder="جست‌وجوی کامپوننت یا سفارش..." oninput="renderTable()">
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>پروژه</th>
+                <th>سفارش تولید</th>
+                <th>کامپوننت WBS</th>
+                <th>وزن</th>
+                <th>وضعیت و شاهد</th>
+                <th>فیزیکی (Plan / Act)</th>
+                <th>هزینه (Plan / Act)</th>
+                <th>عملیات</th>
+              </tr>
+            </thead>
+            <tbody id="wbsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= LEVEL 3: TERTIARY ================= -->
+      <section id="view-level-3" class="hidden">
+        <div class="tertiary-wrap">
+          <div class="page-head" style="margin-bottom:0">
+            <div>
+              <h1 id="detailTitle">جزئیات سفارش تولید</h1>
+              <p>صفحه عمیق (سطح ۳) · تمرکز کامل روی یک آیتم، ثبت TECO و بازمحاسبه زنده</p>
+            </div>
+            <button class="btn" onclick="goLevel(2)">← بازگشت به لیست WBS</button>
+          </div>
+
+          <div class="panel">
+            <h2 class="panel-title">مشخصات فنی، هزینه و شواهد کارگاهی <span class="badge badge-warning" id="detailBadge">—</span></h2>
+            <dl class="detail-dl" id="detailDl"></dl>
+          </div>
+
+          <div class="panel">
+            <h2 class="panel-title">اقدام اجرایی روی این سفارش</h2>
+            <p class="kpi-meta" style="margin-top:0">ثبت TECO + شاهد کارگاهی، پیشرفت فیزیکی حاکمیتی و تولید اقتصادی کل داشبورد را بلافاصله به‌روز می‌کند.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+              <button class="btn btn-primary" id="btnTecoAction" onclick="markOrderTeco()">ثبت TECO + تأیید شاهد ✓</button>
+              <button class="btn" onclick="goLevel(2)">انصراف و بازگشت</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+  const WBS_DATA = [{"wbs_id": "WBS-P1405-10", "project_id": "P-1405", "product_id": "P-THERM-001", "family_id": "THERMAL_GENERATORS", "wbs_name_fa": "ساخت پوسته و هسته استاتور ۳۲۵ مگاوات", "wbs_weight_pct": 25.0, "activity_id": "ACT-P1405-101", "activity_name_fa": "ماشین‌کاری پوسته و ورق‌چینی هسته استاتور", "component_id": "COMP-P1405-01-CORE", "component_name_fa": "پوسته و هسته لمینیت استاتور", "production_order_id": "PO-P1405-01", "order_status": "TECO", "has_evidence": true, "evidence_ref": "سند انبار + گواهی بازرسی ابعادی و مغناطیسی", "plan_progress_pct": 100.0, "bom_qty": 1, "routing_std_hours": 180, "routing_actual_hours": 175, "bom_plan_cost_m": 190.0, "routing_plan_cost_m": 70.0, "actual_cost_m": 252.0, "settled_after_teco": true, "contract_value_share_m": 600.0, "cash_milestone_m": 170.0, "delay_days": 0, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": null}, {"wbs_id": "WBS-P1405-20", "project_id": "P-1405", "product_id": "P-THERM-001", "family_id": "THERMAL_GENERATORS", "wbs_name_fa": "تأمین و مونتاژ شینه‌ها و قطعه بحرانی C-117", "wbs_weight_pct": 20.0, "activity_id": "ACT-P1405-102", "activity_name_fa": "سیم‌پیچی میله‌ای استاتور و عایق‌کاری VPI", "component_id": "COMP-P1405-02-WIND", "component_name_fa": "کویل‌های استاتور و قطعه C-117", "production_order_id": "PO-P1405-02", "order_status": "TECO", "has_evidence": true, "evidence_ref": "گواهی VPI + لاگ برق کوره پخت", "plan_progress_pct": 100.0, "bom_qty": 2, "routing_std_hours": 140, "routing_actual_hours": 148, "bom_plan_cost_m": 150.0, "routing_plan_cost_m": 60.0, "actual_cost_m": 218.0, "settled_after_teco": true, "contract_value_share_m": 480.0, "cash_milestone_m": 140.0, "delay_days": 4, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": "PO-P1405-01"}, {"wbs_id": "WBS-P1405-30", "project_id": "P-1405", "product_id": "P-THERM-001", "family_id": "THERMAL_GENERATORS", "wbs_name_fa": "ساخت و ماشین‌کاری شفت و بدنه روتور", "wbs_weight_pct": 25.0, "activity_id": "ACT-P1405-103", "activity_name_fa": "شیارزنی و سیم‌پیچی روتور توربینی", "component_id": "COMP-P1405-03-ROTOR", "component_name_fa": "مجموعه روتور و رینگ‌های نگهدارنده", "production_order_id": "PO-P1405-03", "order_status": "PCNF", "has_evidence": false, "evidence_ref": "در حال سیم‌پیچی روتور (تأیید جزئی عملیات)", "plan_progress_pct": 85.0, "bom_qty": 1, "routing_std_hours": 210, "routing_actual_hours": 155, "bom_plan_cost_m": 210.0, "routing_plan_cost_m": 90.0, "actual_cost_m": 225.0, "settled_after_teco": false, "contract_value_share_m": 600.0, "cash_milestone_m": 170.0, "delay_days": 12, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": "PO-P1405-02"}, {"wbs_id": "WBS-P1405-40", "project_id": "P-1405", "product_id": "P-THERM-001", "family_id": "THERMAL_GENERATORS", "wbs_name_fa": "سیستم تحریک، یاتاقان‌ها و خنک‌کاری هیدروژنی", "wbs_weight_pct": 15.0, "activity_id": "ACT-P1405-104", "activity_name_fa": "مونتاژ سیستم خنک‌کن و یاتاقان‌های پایه", "component_id": "COMP-P1405-04-COOL", "component_name_fa": "مجموعه مبدل حرارتی و سیستم تحریک", "production_order_id": "PO-P1405-04", "order_status": "CNF", "has_evidence": false, "evidence_ref": "تکمیل مونتاژ؛ در انتظار تست فشار هیدروژن", "plan_progress_pct": 90.0, "bom_qty": 1, "routing_std_hours": 95, "routing_actual_hours": 92, "bom_plan_cost_m": 115.0, "routing_plan_cost_m": 45.0, "actual_cost_m": 148.0, "settled_after_teco": false, "contract_value_share_m": 360.0, "cash_milestone_m": 100.0, "delay_days": 6, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": "PO-P1405-02"}, {"wbs_id": "WBS-P1405-50", "project_id": "P-1405", "product_id": "P-THERM-001", "family_id": "THERMAL_GENERATORS", "wbs_name_fa": "آزمون نهایی کارخانه‌ای (FAT) و بالانس سرعت بالا", "wbs_weight_pct": 15.0, "activity_id": "ACT-P1405-105", "activity_name_fa": "تست اتصال کوتاه، مدار باز و بالانس دینامیکی", "component_id": "COMP-P1405-05-FAT", "component_name_fa": "ژنراتور نهایی تست‌شده ۳۲۵ مگاوات", "production_order_id": "PO-P1405-05", "order_status": "REL", "has_evidence": false, "evidence_ref": "در صف ایستگاه آزمون MACH-TEST-01", "plan_progress_pct": 40.0, "bom_qty": 1, "routing_std_hours": 80, "routing_actual_hours": 20, "bom_plan_cost_m": 35.0, "routing_plan_cost_m": 105.0, "actual_cost_m": 32.0, "settled_after_teco": false, "contract_value_share_m": 360.0, "cash_milestone_m": 100.0, "delay_days": 15, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": "PO-P1405-03"}, {"wbs_id": "WBS-P1398-10", "project_id": "P-1398", "product_id": "P-IND-001", "family_id": "INDUSTRIAL_GENERATORS", "wbs_name_fa": "ساخت بدنه و استاتور ژنراتور صنعتی", "wbs_weight_pct": 40.0, "activity_id": "ACT-P1398-201", "activity_name_fa": "جوشکاری شاسی، ورق‌چینی و سیم‌پیچی استاتور", "component_id": "COMP-P1398-01-STAT", "component_name_fa": "مجموعه استاتور ژنراتور صنعتی", "production_order_id": "PO-P1398-01", "order_status": "TECO", "has_evidence": true, "evidence_ref": "سند انبار + گواهی کنترل کیفیت جوش", "plan_progress_pct": 100.0, "bom_qty": 1, "routing_std_hours": 130, "routing_actual_hours": 136, "bom_plan_cost_m": 175.0, "routing_plan_cost_m": 65.0, "actual_cost_m": 248.0, "settled_after_teco": true, "contract_value_share_m": 680.0, "cash_milestone_m": 200.0, "delay_days": 0, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": null}, {"wbs_id": "WBS-P1398-20", "project_id": "P-1398", "product_id": "P-IND-001", "family_id": "INDUSTRIAL_GENERATORS", "wbs_name_fa": "ساخت روتور قطب برجسته و سیستم تحریک", "wbs_weight_pct": 35.0, "activity_id": "ACT-P1398-202", "activity_name_fa": "مونتاژ قطب‌های روتور و بالانس کارگاهی", "component_id": "COMP-P1398-02-ROT", "component_name_fa": "روتور قطب برجسته و اکسایتر", "production_order_id": "PO-P1398-02", "order_status": "TECO", "has_evidence": true, "evidence_ref": "گواهی بالانس و تلمتری جرثقیل انتقال به تست", "plan_progress_pct": 100.0, "bom_qty": 1, "routing_std_hours": 110, "routing_actual_hours": 108, "bom_plan_cost_m": 145.0, "routing_plan_cost_m": 55.0, "actual_cost_m": 196.0, "settled_after_teco": true, "contract_value_share_m": 595.0, "cash_milestone_m": 175.0, "delay_days": 2, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": "PO-P1398-01"}, {"wbs_id": "WBS-P1398-30", "project_id": "P-1398", "product_id": "P-IND-001", "family_id": "INDUSTRIAL_GENERATORS", "wbs_name_fa": "آزمون مشترک کارخانه‌ای (FAT) و تحویل", "wbs_weight_pct": 25.0, "activity_id": "ACT-P1398-203", "activity_name_fa": "تست بار کامل در ایستگاه آزمون مشترک", "component_id": "COMP-P1398-03-FAT", "component_name_fa": "ژنراتور صنعتی تست‌شده نهایی", "production_order_id": "PO-P1398-03", "order_status": "CNF", "has_evidence": false, "evidence_ref": "در انتظار رفع تعارض صف ایستگاه MACH-TEST-01", "plan_progress_pct": 85.0, "bom_qty": 1, "routing_std_hours": 65, "routing_actual_hours": 50, "bom_plan_cost_m": 30.0, "routing_plan_cost_m": 70.0, "actual_cost_m": 88.0, "settled_after_teco": false, "contract_value_share_m": 425.0, "cash_milestone_m": 125.0, "delay_days": 8, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": "PO-P1398-02"}, {"wbs_id": "WBS-P1412-10", "project_id": "P-1412", "product_id": "P-WIND-001", "family_id": "WIND_TURBINES", "wbs_name_fa": "ساخت و اسمبلی شاسی ناسل و گیربکس ۲.۵ مگاوات", "wbs_weight_pct": 40.0, "activity_id": "ACT-P1412-301", "activity_name_fa": "مونتاژ شاسی اصلی ناسل، گیربکس و ترمز", "component_id": "COMP-P1412-01-NAC", "component_name_fa": "مجموعه ناسل و گیربکس MWT2.5", "production_order_id": "PO-P1412-01", "order_status": "TECO", "has_evidence": true, "evidence_ref": "تأیید مهندسی BOM و گزارش تست گیربکس", "plan_progress_pct": 100.0, "bom_qty": 1, "routing_std_hours": 120, "routing_actual_hours": 115, "bom_plan_cost_m": 165.0, "routing_plan_cost_m": 60.0, "actual_cost_m": 218.0, "settled_after_teco": true, "contract_value_share_m": 480.0, "cash_milestone_m": 120.0, "delay_days": 0, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": null}, {"wbs_id": "WBS-P1412-20", "project_id": "P-1412", "product_id": "P-WIND-001", "family_id": "WIND_TURBINES", "wbs_name_fa": "ساخت هاب روتور و سیستم تغییر زاویه پره (Pitch)", "wbs_weight_pct": 35.0, "activity_id": "ACT-P1412-302", "activity_name_fa": "اسمبلی هاب چدنی و عملگرهای Pitch", "component_id": "COMP-P1412-02-HUB", "component_name_fa": "مجموعه هاب و سیستم کنترل پره", "production_order_id": "PO-P1412-02", "order_status": "TECO", "has_evidence": false, "evidence_ref": "TECO فنی ثبت شده؛ منتظر تأییدیه بازرسی نهایی", "plan_progress_pct": 100.0, "bom_qty": 1, "routing_std_hours": 95, "routing_actual_hours": 104, "bom_plan_cost_m": 130.0, "routing_plan_cost_m": 45.0, "actual_cost_m": 188.0, "settled_after_teco": false, "contract_value_share_m": 420.0, "cash_milestone_m": 105.0, "delay_days": 5, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": "PO-P1412-01"}, {"wbs_id": "WBS-P1412-30", "project_id": "P-1412", "product_id": "P-WIND-001", "family_id": "WIND_TURBINES", "wbs_name_fa": "ساخت ژنراتور بادی و تابلو مبدل قدرت", "wbs_weight_pct": 25.0, "activity_id": "ACT-P1412-303", "activity_name_fa": "سیم‌پیچی ژنراتور بادی و تست مبدل", "component_id": "COMP-P1412-03-GEN", "component_name_fa": "ژنراتور بادی ۲.۵ مگاوات و اینورتر", "production_order_id": "PO-P1412-03", "order_status": "PCNF", "has_evidence": false, "evidence_ref": "در حال مونتاژ نهایی تابلو قدرت", "plan_progress_pct": 75.0, "bom_qty": 1, "routing_std_hours": 75, "routing_actual_hours": 52, "bom_plan_cost_m": 95.0, "routing_plan_cost_m": 35.0, "actual_cost_m": 92.0, "settled_after_teco": false, "contract_value_share_m": 300.0, "cash_milestone_m": 75.0, "delay_days": 7, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": "PO-P1412-02"}, {"wbs_id": "WBS-P1395-10", "project_id": "P-1395", "product_id": "P-THERM-002", "family_id": "THERMAL_GENERATORS", "wbs_name_fa": "ساخت استاتور و روتور ژنراتور MGG63-SA2", "wbs_weight_pct": 60.0, "activity_id": "ACT-P1395-401", "activity_name_fa": "تولید و مونتاژ هسته، کویل‌ها و روتور ۲۳۸ مگاوات", "component_id": "COMP-P1395-01-ASSY", "component_name_fa": "مجموعه اصلی استاتور و روتور MGG63", "production_order_id": "PO-P1395-01", "order_status": "TECO", "has_evidence": true, "evidence_ref": "گواهی کنترل کیفیت و لاگ کارگاهی", "plan_progress_pct": 100.0, "bom_qty": 1, "routing_std_hours": 240, "routing_actual_hours": 232, "bom_plan_cost_m": 220.0, "routing_plan_cost_m": 85.0, "actual_cost_m": 295.0, "settled_after_teco": true, "contract_value_share_m": 540.0, "cash_milestone_m": 190.0, "delay_days": 0, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": null}, {"wbs_id": "WBS-P1395-20", "project_id": "P-1395", "product_id": "P-THERM-002", "family_id": "THERMAL_GENERATORS", "wbs_name_fa": "آزمون FAT و آماده‌سازی حمل نیروگاهی", "wbs_weight_pct": 40.0, "activity_id": "ACT-P1395-402", "activity_name_fa": "تست نهایی و صدور گواهی تحویل کارفرما", "component_id": "COMP-P1395-02-FAT", "component_name_fa": "ژنراتور تکمیل‌شده آماده بارگیری", "production_order_id": "PO-P1395-02", "order_status": "TECO", "has_evidence": true, "evidence_ref": "صورت‌جلسه FAT و بارنامه خروج", "plan_progress_pct": 100.0, "bom_qty": 1, "routing_std_hours": 90, "routing_actual_hours": 88, "bom_plan_cost_m": 90.0, "routing_plan_cost_m": 40.0, "actual_cost_m": 126.0, "settled_after_teco": true, "contract_value_share_m": 360.0, "cash_milestone_m": 130.0, "delay_days": 0, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": "PO-P1395-01"}, {"wbs_id": "WBS-P1401-10", "project_id": "P-1401", "product_id": "P-HYDRO-001", "family_id": "HYDRO_GENERATORS", "wbs_name_fa": "بازسازی و سیم‌پیچی ژنراتور برق‌آبی MGH61", "wbs_weight_pct": 100.0, "activity_id": "ACT-P1401-501", "activity_name_fa": "تعمیرات اساسی استاتور و تست عایقی", "component_id": "COMP-P1401-01-HYD", "component_name_fa": "مجموعه استاتور و قطب‌های برق‌آبی", "production_order_id": "PO-P1401-01", "order_status": "PCNF", "has_evidence": false, "evidence_ref": "تأخیر تخصیص نقدینگی خرید مس عایق", "plan_progress_pct": 70.0, "bom_qty": 1, "routing_std_hours": 150, "routing_actual_hours": 95, "bom_plan_cost_m": 140.0, "routing_plan_cost_m": 75.0, "actual_cost_m": 135.0, "settled_after_teco": false, "contract_value_share_m": 460.0, "cash_milestone_m": 150.0, "delay_days": 9, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": null}, {"wbs_id": "WBS-MOTOR-10", "project_id": "PRJ-MOTOR-01", "product_id": "P-MOTOR-001", "family_id": "MOTORS", "wbs_name_fa": "ساخت الکتروموتور کششی و صنعتی", "wbs_weight_pct": 100.0, "activity_id": "ACT-MOTOR-601", "activity_name_fa": "مونتاژ روتور قفس سنجابی و تست روتین", "component_id": "COMP-MOTOR-01-ASM", "component_name_fa": "مجموعه الکتروموتور صنعتی تکمیل‌شده", "production_order_id": "PO-MOTOR-01", "order_status": "TECO", "has_evidence": true, "evidence_ref": "گواهی تست روتین و تحویل انبار محصول", "plan_progress_pct": 100.0, "bom_qty": 4, "routing_std_hours": 80, "routing_actual_hours": 76, "bom_plan_cost_m": 85.0, "routing_plan_cost_m": 35.0, "actual_cost_m": 116.0, "settled_after_teco": true, "contract_value_share_m": 280.0, "cash_milestone_m": 100.0, "delay_days": 0, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": null}, {"wbs_id": "WBS-BUSD-10", "project_id": "PRJ-BUSD-01", "product_id": "P-BUSD-001", "family_id": "BUSDuct", "wbs_name_fa": "ساخت و تست باس‌داکت فاز مجزا (IPBD)", "wbs_weight_pct": 100.0, "activity_id": "ACT-BUSD-701", "activity_name_fa": "جوشکاری آلومینیوم، عایق‌کاری و تست ولتاژ بالا", "component_id": "COMP-BUSD-01-IPBD", "component_name_fa": "مجموعه باس‌داکت نیروگاهی IPBD", "production_order_id": "PO-BUSD-01", "order_status": "TECO", "has_evidence": true, "evidence_ref": "گواهی تست HV و بارگیری", "plan_progress_pct": 100.0, "bom_qty": 1, "routing_std_hours": 70, "routing_actual_hours": 68, "bom_plan_cost_m": 95.0, "routing_plan_cost_m": 30.0, "actual_cost_m": 120.0, "settled_after_teco": true, "contract_value_share_m": 260.0, "cash_milestone_m": 90.0, "delay_days": 0, "data_class": "DEMO_SYNTHETIC", "predecessor_order_id": null}];
+  let selectedOrderId = 'PO-P1405-03';
+  const fa = n => Number(n).toLocaleString('fa-IR');
+
+  function toast(msg) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  }
+
+  /* Theme Switcher with Persistence */
+  function setTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    try { localStorage.setItem('pvpt_ui_theme', theme); } catch {}
+    document.querySelectorAll('.theme-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.setTheme === theme);
+    });
+  }
+  setTheme((() => { try { return localStorage.getItem('pvpt_ui_theme') || 'dark'; } catch { return 'dark'; } })());
+
+  function rowMetrics(r) {
+    const isTeco = r.order_status === 'TECO';
+    const govPhys = (isTeco && r.has_evidence) ? 100 : (isTeco ? 0 : (r.order_status === 'CNF' ? 85 : r.order_status === 'PCNF' ? 45 : 0));
+    const planCost = (Number(r.bom_plan_cost_m) || 0) + (Number(r.routing_plan_cost_m) || 0);
+    const actCost = Number(r.actual_cost_m) || 0;
+    const carrying = (Number(r.cash_milestone_m) || 0) * 0.36 * ((Number(r.delay_days) || 0) / 365);
+    const realized = (Number(r.contract_value_share_m) || 0) * (govPhys / 100);
+    return { isTeco, govPhys, planCost, actCost, carrying, realized, net: realized - actCost - carrying };
+  }
+
+  function refreshDashboard() {
+    const projIds = [...new Set(WBS_DATA.map(r => r.project_id))];
+    let planPhysAvg = 0, actPhysAvg = 0, paperCount = 0;
+    let totalPlanCost = 0, totalActCost = 0, settledCost = 0, totalReal = 0, totalCarry = 0, totalNet = 0, totalContract = 0;
+    let tecoVerifiedCount = 0;
+
+    projIds.forEach(pid => {
+      const rows = WBS_DATA.filter(r => r.project_id === pid);
+      planPhysAvg += rows.reduce((s, r) => s + r.wbs_weight_pct * (r.plan_progress_pct / 100), 0);
+      actPhysAvg += rows.reduce((s, r) => s + r.wbs_weight_pct * (rowMetrics(r).govPhys / 100), 0);
+    });
+    planPhysAvg /= projIds.length;
+    actPhysAvg /= projIds.length;
+
+    WBS_DATA.forEach(r => {
+      const m = rowMetrics(r);
+      totalPlanCost += m.planCost;
+      totalActCost += m.actCost;
+      if (m.isTeco && r.has_evidence) { tecoVerifiedCount++; settledCost += m.actCost; }
+      if (m.isTeco && !r.has_evidence) paperCount++;
+      totalReal += m.realized;
+      totalCarry += m.carrying;
+      totalNet += m.net;
+      totalContract += Number(r.contract_value_share_m) || 0;
+    });
+
+    const spi = planPhysAvg > 0 ? actPhysAvg / planPhysAvg : 0;
+    const cpi = totalActCost > 0 ? (totalPlanCost * (planPhysAvg / 100)) / totalActCost : 0;
+    const costPct = totalPlanCost > 0 ? Math.min(100, (totalActCost / totalPlanCost) * 100) : 0;
+    const econPct = totalContract > 0 ? Math.min(100, (totalReal / totalContract) * 100) : 0;
+
+    document.getElementById('kpiNetEcon').textContent = fa(Math.round(totalNet)) + ' م.ت';
+    document.getElementById('kpiTecoCount').textContent = fa(tecoVerifiedCount) + ' / ۱۶';
+    document.getElementById('badgeSpi').textContent = 'SPI: ' + spi.toFixed(2);
+    document.getElementById('txtPhysPlan').textContent = 'برنامه: ' + planPhysAvg.toFixed(1) + '٪';
+    document.getElementById('txtPhysAct').textContent = 'واقعی معتبر: ' + actPhysAvg.toFixed(1) + '٪';
+    document.getElementById('barPhys').style.width = actPhysAvg.toFixed(1) + '%';
+    document.getElementById('txtPhysNote').textContent = paperCount ? (fa(paperCount) + ' سفارش TECO بدون شاهد کارگاهی فیلتر شده است.') : 'تمام سفارش‌های TECO دارای شاهد معتبر هستند ✓';
+
+    document.getElementById('badgeCpi').textContent = 'CPI: ' + cpi.toFixed(2);
+    document.getElementById('txtCostPlan').textContent = 'بودجه: ' + fa(Math.round(totalPlanCost)) + ' م.ت';
+    document.getElementById('txtCostAct').textContent = 'واقعی: ' + fa(Math.round(totalActCost)) + ' م.ت';
+    document.getElementById('barCost').style.width = costPct.toFixed(1) + '%';
+    document.getElementById('txtCostNote').textContent = 'تسویه‌شده پس از TECO: ' + fa(Math.round(settledCost)) + ' م.ت';
+
+    document.getElementById('txtEconReal').textContent = 'محقق‌شده: ' + fa(Math.round(totalReal)) + ' م.ت';
+    document.getElementById('txtEconCarry').textContent = 'خواب سرمایه: ' + fa(Math.round(totalCarry)) + ' م.ت';
+    document.getElementById('barEcon').style.width = econPct.toFixed(1) + '%';
+  }
+
+  function populateProjectFilter() {
+    const sel = document.getElementById('filterProject');
+    const projIds = [...new Set(WBS_DATA.map(r => r.project_id))];
+    projIds.forEach(pid => {
+      const opt = document.createElement('option');
+      opt.value = pid;
+      opt.textContent = 'پروژه ' + pid;
+      sel.appendChild(opt);
+    });
+  }
+
+  function renderTable() {
+    const st = document.getElementById('filterStatus').value;
+    const pid = document.getElementById('filterProject').value;
+    const q = document.getElementById('filterQuery').value.trim().toLowerCase();
+    const tbody = document.getElementById('wbsTableBody');
+    const filtered = WBS_DATA.filter(r =>
+      (!st || r.order_status === st) &&
+      (!pid || r.project_id === pid) &&
+      (!q || (r.project_id + ' ' + r.production_order_id + ' ' + r.component_name_fa + ' ' + r.wbs_name_fa).toLowerCase().includes(q))
+    );
+    tbody.innerHTML = filtered.map(r => {
+      const m = rowMetrics(r);
+      const stCls = (m.isTeco && r.has_evidence) ? 'badge-success' : (m.isTeco && !r.has_evidence) ? 'badge-danger' : r.order_status === 'REL' ? 'badge-neutral' : 'badge-warning';
+      const stLbl = (m.isTeco && !r.has_evidence) ? 'TECO · بی‌شاهد' : r.order_status;
+      return `
+        <tr>
+          <td><strong>${r.project_id}</strong></td>
+          <td><code>${r.production_order_id}</code></td>
+          <td>${r.component_name_fa}</td>
+          <td>${fa(r.wbs_weight_pct)}٪</td>
+          <td><span class="badge ${stCls}">${stLbl}</span></td>
+          <td>${fa(r.plan_progress_pct)}٪ / <strong>${fa(m.govPhys)}٪</strong></td>
+          <td>${fa(Math.round(m.planCost))} / ${fa(Math.round(m.actCost))} م.ت</td>
+          <td><button class="btn btn-sm" onclick="goLevel(3,'${r.production_order_id}')">جزئیات ↗</button></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderDetail(poId) {
+    selectedOrderId = poId;
+    const r = WBS_DATA.find(x => x.production_order_id === poId) || WBS_DATA[0];
+    const m = rowMetrics(r);
+    document.getElementById('detailTitle').textContent = 'جزئیات سفارش تولید ' + r.production_order_id;
+    const b = document.getElementById('detailBadge');
+    b.textContent = (m.isTeco && !r.has_evidence) ? 'TECO بدون شاهد' : r.order_status;
+    b.className = 'badge ' + ((m.isTeco && r.has_evidence) ? 'badge-success' : (m.isTeco ? 'badge-danger' : 'badge-warning'));
+
+    document.getElementById('detailDl').innerHTML = `
+      <div><dt>پروژه و خانواده محصول</dt><dd>${r.project_id} · ${r.family_id}</dd></div>
+      <div><dt>گره WBS و وزن</dt><dd>${r.wbs_id} (${fa(r.wbs_weight_pct)}٪)</dd></div>
+      <div><dt>کامپوننت و فعالیت</dt><dd>${r.component_name_fa}</dd></div>
+      <div><dt>سفارش پیش‌نیاز (Predecessor)</dt><dd>${r.predecessor_order_id || 'ندارد (شروع زنجیره)'}</dd></div>
+      <div><dt>بودجه BOM + Routing</dt><dd>${fa(Math.round(m.planCost))} م.ت (واقعی: ${fa(Math.round(m.actCost))} م.ت)</dd></div>
+      <div><dt>شاهد کارگاهی و وضعیت تسویه</dt><dd>${r.evidence_ref} · ${r.has_evidence ? 'تأییدشده ✓' : 'در انتظار تأیید'}</dd></div>
+    `;
+    const btn = document.getElementById('btnTecoAction');
+    btn.disabled = (m.isTeco && r.has_evidence);
+    btn.textContent = (m.isTeco && r.has_evidence) ? 'نهایی و تأییدشده ✓' : 'ثبت TECO + تأیید شاهد ✓';
+  }
+
+  function markOrderTeco() {
+    const r = WBS_DATA.find(x => x.production_order_id === selectedOrderId);
+    if (!r) return;
+    if (r.predecessor_order_id) {
+      const pred = WBS_DATA.find(x => x.production_order_id === r.predecessor_order_id);
+      if (pred && pred.order_status !== 'TECO') {
+        toast('مسدود شد: سفارش پیش‌نیاز ' + pred.production_order_id + ' هنوز TECO نشده است.');
+        return;
+      }
+    }
+    r.order_status = 'TECO';
+    r.has_evidence = true;
+    r.settled_after_teco = true;
+    r.plan_progress_pct = 100;
+    refreshDashboard();
+    renderDetail(r.production_order_id);
+    toast('سفارش ' + r.production_order_id + ' به TECO + شاهد ارتقا یافت و داشبورد بازمحاسبه شد.');
+  }
+
+  function goLevel(lvl, itemId = selectedOrderId) {
+    [1, 2, 3].forEach(n => {
+      document.getElementById('view-level-' + n).classList.toggle('hidden', n !== lvl);
+    });
+    document.querySelectorAll('.nav-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.level) === lvl);
+    });
+    const bc = document.getElementById('breadcrumb');
+    if (lvl === 1) {
+      bc.innerHTML = '<strong>داشبورد اجرایی</strong>';
+      refreshDashboard();
+    } else if (lvl === 2) {
+      bc.innerHTML = '<button onclick="goLevel(1)">داشبورد اجرایی</button><span>/</span><strong>پروژه‌ها و WBS</strong>';
+      renderTable();
+    } else {
+      renderDetail(itemId);
+      bc.innerHTML = '<button onclick="goLevel(1)">داشبورد اجرایی</button><span>/</span><button onclick="goLevel(2)">پروژه‌ها و WBS</button><span>/</span><strong>' + itemId + '</strong>';
+    }
+  }
+
+  populateProjectFilter();
+  refreshDashboard();
+</script>
+</body>
+</html>
